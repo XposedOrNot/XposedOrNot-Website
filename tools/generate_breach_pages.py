@@ -1872,10 +1872,6 @@ def bake_deep_pages(public, metrics):
         ("dbc-newest", dbc_newest_rows(public)),
     ):
         text = set_inner(text, elem_id, value, page)
-    text, n = re.subn(r"(Free data breach check across )[\d.]+ billion( records and )\d+( breaches)",
-                      rf"\g<1>{records_text}\g<2>{total}\g<3>", text)
-    if n != 4:
-        print(f"WARNING: {page} expected 4 description spots, found {n}")
     text = sub_once(text, r'("text": ")\d+( breaches holding )[\d.]+ billion( records)',
                     rf"\g<1>{total}\g<2>{records_text}\g<3>", page, "FAQ schema count")
     if text != original:
@@ -1907,11 +1903,6 @@ def bake_deep_pages(public, metrics):
                              f"{int(stealer['exposedRecords']):,}", page)
         else:
             print(f"WARNING: AlienStealerLogs missing from the API, {page} stealer count not baked")
-        short = f"{records / 1e9:.1f}B"
-        text, n = re.subn(r"(Free Data Leak Checker: )[\d.]+B( Leaked Records)",
-                          rf"\g<1>{short}\g<2>", text)
-        if n != 4:
-            print(f"WARNING: {page} expected 4 title spots, found {n}")
         text, n = re.subn(r"(Search )[\d.]+ billion( leaked records across )\d+( breaches)",
                           rf"\g<1>{records_text}\g<2>{total}\g<3>", text)
         if n != 4:
