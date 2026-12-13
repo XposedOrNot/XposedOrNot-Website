@@ -76,6 +76,7 @@
             --link: #1d4ed8;
             --focus: #1d4ed8;
             --grid: #dde3ec;
+            --sep: #b4c0d0;
             --halo: #f5f7fa;
             --ring: rgba(15, 23, 42, 0.22);
             --wash: rgba(29, 78, 216, 0.08);
@@ -85,11 +86,9 @@
             --s0: #2a78d6;
             --s1: #1baf7a;
             --s2: #eda100;
-            --s3: #008300;
-            --s4: #4a3aa7;
-            --s5: #e34948;
-            --s6: #e87ba4;
-            --s7: #eb6834;
+            --s3: #4a3aa7;
+            --s4: #e34948;
+            --s5: #e87ba4;
             --s-other: #898781;
         }
 
@@ -102,6 +101,7 @@
             --link: #5b9aff;
             --focus: #5b9aff;
             --grid: #262a3a;
+            --sep: #3d4460;
             --halo: #0e0f19;
             --ring: rgba(255, 255, 255, 0.14);
             --wash: rgba(139, 180, 255, 0.14);
@@ -111,11 +111,9 @@
             --s0: #3987e5;
             --s1: #199e70;
             --s2: #c98500;
-            --s3: #008300;
-            --s4: #9085e9;
-            --s5: #e66767;
-            --s6: #d55181;
-            --s7: #d95926;
+            --s3: #9085e9;
+            --s4: #e66767;
+            --s5: #d55181;
             --s-other: #898781;
         }
 
@@ -342,7 +340,7 @@
         }
 
         .band-sep {
-            stroke: var(--grid);
+            stroke: var(--sep);
             stroke-width: 1px;
         }
 
@@ -1057,7 +1055,11 @@
     <script>
         (function () {
             const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-            const SLOTS = 8;
+            const SLOTS = 6;
+            const FILL = 2.3;
+            const MIN_ROW = 220;
+            const X_PULL = 0.08;
+            const Y_PULL = 0.06;
             const FOLDED = new Set(['Miscellaneous', 'Uncategorized']);
             const OTHER_LABEL = 'Altro';
 
@@ -1210,6 +1212,7 @@
                     if (groups.has(OTHER_LABEL)) keys.push(OTHER_LABEL);
                 }
                 const labelSpace = narrow ? 30 : 0;
+                const gap = narrow ? 8 : 40;
                 let cursor = 0;
                 return keys.map((key, bi) => {
                     const items = groups.get(key);
@@ -1222,8 +1225,20 @@
                         const cr = d.r + (d.labeled ? 10 : 4);
                         area += Math.PI * cr * cr;
                     });
-                    const packed = (area * 2.2) / Math.max(width, 300);
-                    const h = Math.min(960, Math.max(150, packed, 2 * maxR + 44)) + labelSpace;
+                    const packed = (area * FILL) / Math.max(width, 300);
+                    const minRow = Math.min(MIN_ROW, Math.max(150, 130 + 6 * items.length));
+                    const inner = Math.min(2600, Math.max(minRow, packed, 2 * maxR + 44));
+                    const h = inner + labelSpace;
+                    const spread = Math.min(width, Math.max(2 * maxR + 8, (area * FILL) / inner));
+                    const ordered = items.map((d, i) => ({ d: d, i: i, k: subOrder(d) }))
+                        .sort((a, b) => a.k - b.k || a.i - b.i);
+                    let run = 0;
+                    ordered.forEach(o => {
+                        const cr = o.d.r + (o.d.labeled ? 10 : 4);
+                        const a = Math.PI * cr * cr;
+                        o.d.tx = (width - spread) / 2 + spread * (run + a / 2) / area;
+                        run += a;
+                    });
                     const band = {
                         key: key,
                         index: bi,
@@ -1235,22 +1250,29 @@
                         end: cursor + h,
                         records: items.reduce((s, d) => s + d.count, 0)
                     };
-                    cursor += h + 8;
+                    cursor += h + gap;
                     return band;
                 });
+            }
+
+            function subOrder(d) {
+                if (groupMode !== 'year') return d.year;
+                const slot = slotByIndustry.get(d.industry);
+                return slot === undefined ? SLOTS : slot;
             }
 
             function runLayout(bands, width) {
                 bands.forEach(band => {
                     const rand = mulberry32(band.index * 7919 + band.items.length);
                     band.items.forEach((d, i) => {
-                        d.x = width * (0.03 + 0.94 * ((i * 0.618034) % 1));
-                        d.y = band.top + (band.end - band.top) * (0.15 + 0.7 * ((i * 0.381966) % 1));
+                        d.x = d.tx;
+                        d.ty = band.top + (band.end - band.top) * (0.15 + 0.7 * ((i * 0.381966) % 1));
+                        d.y = d.ty;
                     });
                     const sim = d3.forceSimulation(band.items);
                     if (sim.randomSource) sim.randomSource(rand);
-                    sim.force('x', d3.forceX(width / 2).strength(0.028))
-                        .force('y', d3.forceY(band.center).strength(0.16))
+                    sim.force('x', d3.forceX(d => d.tx).strength(X_PULL))
+                        .force('y', d3.forceY(d => d.ty).strength(Y_PULL))
                         .force('collide', d3.forceCollide(d => d.r + (d.labeled ? 10 : 4)).strength(1).iterations(3))
                         .stop();
                     const ticks = Math.min(280, 130 + band.items.length * 2);
@@ -1311,8 +1333,8 @@
                             .attr('class', 'band-sep')
                             .attr('x1', narrow ? 0 : -margin.left + 16)
                             .attr('x2', width)
-                            .attr('y1', band.start - 4)
-                            .attr('y2', band.start - 4);
+                            .attr('y1', band.start - (narrow ? 4 : 20))
+                            .attr('y2', band.start - (narrow ? 4 : 20));
                     }
                     const lines = bandLabelLines(band);
                     if (narrow) {
