@@ -549,12 +549,28 @@ function renderReportMetaLine() {
         return;
     }
     dateEl.textContent = lang.toLowerCase().indexOf('en') === 0 ? 'Generated ' + dateStr : dateStr;
+    var fmt = function (n) {
+        try {
+            return n.toLocaleString(lang);
+        } catch (e) {
+            return n.toLocaleString();
+        }
+    };
+    var fill = function (tpl) {
+        return escapeHtml(tpl)
+            .replace('{email}', who)
+            .replace('{found}', '<strong>' + (found ? fmt(found) : '') + '</strong>')
+            .replace('{total}', '<strong>' + (total ? fmt(total) : '') + '</strong>');
+    };
+    var tplLoading = el.getAttribute('data-tpl-loading');
+    var tplOf = el.getAttribute('data-tpl-of');
+    var tplCount = el.getAttribute('data-tpl-count');
     if (!found) {
-        el.innerHTML = 'Report for ' + who + '.';
+        el.innerHTML = tplLoading ? fill(tplLoading) : 'Report for ' + who + '.';
     } else if (total && total >= found) {
-        el.innerHTML = 'We found ' + who + ' in <strong>' + found.toLocaleString() + ' of the ' + total.toLocaleString() + '</strong> data breaches we track.';
+        el.innerHTML = tplOf ? fill(tplOf) : 'We found ' + who + ' in <strong>' + fmt(found) + ' of the ' + fmt(total) + '</strong> data breaches we track.';
     } else {
-        el.innerHTML = 'We found ' + who + ' in <strong>' + found.toLocaleString() + '</strong> data ' + (found === 1 ? 'breach' : 'breaches') + '.';
+        el.innerHTML = tplCount ? fill(tplCount) : 'We found ' + who + ' in <strong>' + fmt(found) + '</strong> data ' + (found === 1 ? 'breach' : 'breaches') + '.';
     }
 }
 
