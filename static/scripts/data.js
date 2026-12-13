@@ -526,7 +526,9 @@ if (!token) {
     }
 })();
 
-(function renderReportMeta() {
+var reportMetaState = { found: null, total: null };
+
+function renderReportMetaLine() {
     var el = document.getElementById('xr-report-meta');
     if (!el) return;
     var lang = document.documentElement.lang || 'en';
@@ -537,13 +539,34 @@ if (!token) {
     } catch (e) {
         dateStr = new Date().toLocaleDateString('en', opts);
     }
-    var prefix = 'Report for <strong>' + escapeHtml(email) + '</strong>, generated on ' + dateStr;
-    el.innerHTML = prefix + '.';
+    var who = '<strong>' + escapeHtml(email) + '</strong>';
+    var found = reportMetaState.found;
+    var total = reportMetaState.total;
+    var dateEl = document.getElementById('xr-report-date');
+    if (!dateEl) {
+        var prefix = 'Report for ' + who + ', generated on ' + dateStr;
+        el.innerHTML = total ? prefix + ', checked against ' + total.toLocaleString() + ' data breaches.' : prefix + '.';
+        return;
+    }
+    dateEl.textContent = 'Generated ' + dateStr;
+    if (!found) {
+        el.innerHTML = 'Report for ' + who + '.';
+    } else if (total && total >= found) {
+        el.innerHTML = 'We found ' + who + ' in <strong>' + found.toLocaleString() + ' of the ' + total.toLocaleString() + '</strong> data breaches we track.';
+    } else {
+        el.innerHTML = 'We found ' + who + ' in <strong>' + found.toLocaleString() + '</strong> data ' + (found === 1 ? 'breach' : 'breaches') + '.';
+    }
+}
+
+(function renderReportMeta() {
+    if (!document.getElementById('xr-report-meta')) return;
+    renderReportMetaLine();
     $.get('https://api.xposedornot.com/v1/metrics')
         .done(function (m) {
             var n = m && parseInt(m.Breaches_Count, 10);
             if (n > 0) {
-                el.innerHTML = prefix + ', checked against ' + n.toLocaleString() + ' data breaches.';
+                reportMetaState.total = n;
+                renderReportMetaLine();
             }
         })
         .fail(function () {
@@ -631,6 +654,8 @@ var j = $.ajax(url)
 
         renderRiskBand(Math.round(riskScore));
         renderExposureSummary(jsonResponse);
+        reportMetaState.found = collectVisibleBreaches(jsonResponse).length;
+        renderReportMetaLine();
         renderStatTiles(jsonResponse);
 
         function renderRiskBand(score) {
@@ -1390,6 +1415,7 @@ function g1() {
         },
         options: {
             responsive: true,
+            aspectRatio: document.body.classList.contains('xr-wide') && window.innerWidth >= 1200 ? 2.35 : 2,
             plugins: {
                 legend: {
                     position: 'bottom',
