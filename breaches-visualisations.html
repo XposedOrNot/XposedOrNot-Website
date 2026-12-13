@@ -1059,7 +1059,8 @@
         (function () {
             const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const SLOTS = 6;
-            const FILL = 1.65;
+            const FILL = 2.3;
+            const MIN_ROW = 220;
             const X_PULL = 0.08;
             const Y_PULL = 0.06;
             const FOLDED = new Set(['Miscellaneous', 'Uncategorized']);
@@ -1228,7 +1229,8 @@
                         area += Math.PI * cr * cr;
                     });
                     const packed = (area * FILL) / Math.max(width, 300);
-                    const inner = Math.min(2600, Math.max(150, packed, 2 * maxR + 44));
+                    const minRow = Math.min(MIN_ROW, Math.max(150, 130 + 6 * items.length));
+                    const inner = Math.min(2600, Math.max(minRow, packed, 2 * maxR + 44));
                     const h = inner + labelSpace;
                     const spread = Math.min(width, Math.max(2 * maxR + 8, (area * FILL) / inner));
                     const ordered = items.map((d, i) => ({ d: d, i: i, k: subOrder(d) }))
@@ -1267,12 +1269,13 @@
                     const rand = mulberry32(band.index * 7919 + band.items.length);
                     band.items.forEach((d, i) => {
                         d.x = d.tx;
-                        d.y = band.top + (band.end - band.top) * (0.15 + 0.7 * ((i * 0.381966) % 1));
+                        d.ty = band.top + (band.end - band.top) * (0.15 + 0.7 * ((i * 0.381966) % 1));
+                        d.y = d.ty;
                     });
                     const sim = d3.forceSimulation(band.items);
                     if (sim.randomSource) sim.randomSource(rand);
                     sim.force('x', d3.forceX(d => d.tx).strength(X_PULL))
-                        .force('y', d3.forceY(band.center).strength(Y_PULL))
+                        .force('y', d3.forceY(d => d.ty).strength(Y_PULL))
                         .force('collide', d3.forceCollide(d => d.r + (d.labeled ? 10 : 4)).strength(1).iterations(3))
                         .stop();
                     const ticks = Math.min(280, 130 + band.items.length * 2);
