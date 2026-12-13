@@ -548,7 +548,7 @@ function renderReportMetaLine() {
         el.innerHTML = total ? prefix + ', checked against ' + total.toLocaleString() + ' data breaches.' : prefix + '.';
         return;
     }
-    dateEl.textContent = 'Generated ' + dateStr;
+    dateEl.textContent = lang.toLowerCase().indexOf('en') === 0 ? 'Generated ' + dateStr : dateStr;
     if (!found) {
         el.innerHTML = 'Report for ' + who + '.';
     } else if (total && total >= found) {
