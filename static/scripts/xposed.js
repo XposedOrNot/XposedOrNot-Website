@@ -79,10 +79,13 @@ function updateStats(breaches) {
     });
     var totalIndustries = Object.keys(industries).length;
 
-    var currentYear = new Date().getFullYear();
+    var now = new Date();
+    var cutoff = String(now.getUTCFullYear() - 1) + '-' +
+        String(now.getUTCMonth() + 1).padStart(2, '0') + '-' +
+        String(now.getUTCDate()).padStart(2, '0');
     var recentBreaches = breaches.filter(function(b) {
         if (!b.breachedDate) return false;
-        return new Date(b.breachedDate).getFullYear() === currentYear;
+        return String(b.breachedDate).slice(0, 10) >= cutoff;
     }).length;
 
     $('#stat-total').text(formatWithCommas(totalBreaches));

@@ -951,13 +951,14 @@ def bake_xposed_copy(text, public, loc, total, industries, page):
     text = sub_once(
         text, r'(<script type="application/ld\+json" id="webpage-schema">.*?"name": ")[^"]*(")',
         lambda m: m.group(1) + heading.replace('"', '\\"') + m.group(2), page, "webpage-schema name")
-    year = datetime.now(timezone.utc).year
-    this_year = sum(1 for r in public if r["breachedDate"][:4] == str(year))
+    today = datetime.now(timezone.utc).date()
+    cutoff = f"{today.year - 1}-{today.month:02d}-{today.day:02d}"
+    last_12_months = sum(1 for r in public if r["breachedDate"][:10] >= cutoff)
     records = sum(int(r["exposedRecords"]) for r in public)
     for elem_id, value in (("stat-total", f"{total:,}"),
                            ("stat-records", fmt_records_compact(records)),
                            ("stat-industries", str(industries)),
-                           ("stat-recent", str(this_year))):
+                           ("stat-recent", str(last_12_months))):
         text = set_inner(text, elem_id, value, page)
     return text
 
