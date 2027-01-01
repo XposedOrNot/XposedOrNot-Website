@@ -204,7 +204,28 @@ function showErrorView(kind) {
     }
 }
 
-let by26 = 0, by25 = 0, by24 = 0, by23 = 0, by22 = 0, by21 = 0, by20 = 0, by19 = 0, by18 = 0, by17 = 0, by16 = 0, by15 = 0, by14 = 0, by13 = 0, by12 = 0, by11 = 0, by10 = 0, by09 = 0, by08 = 0, by07 = 0;
+function buildBreachYearSeries(yearwise) {
+    const source = yearwise || {};
+    let firstYear = 2007;
+    let lastYear = new Date().getFullYear();
+    Object.keys(source).forEach(function (key) {
+        const match = /^y(\d{4})$/.exec(key);
+        if (match) {
+            const year = Number(match[1]);
+            firstYear = Math.min(firstYear, year);
+            lastYear = Math.max(lastYear, year);
+        }
+    });
+    const labels = [];
+    const counts = [];
+    for (let year = firstYear; year <= lastYear; year++) {
+        labels.push(String(year));
+        counts.push(Number(source['y' + year]) || 0);
+    }
+    return { labels: labels, counts: counts };
+}
+
+let breachYearSeries = buildBreachYearSeries(null);
 let i1 = 0, i2 = 0, i3 = 0, i4 = 0, i5 = 0, i6 = 0, i7 = 0, i8 = 0, i9 = 0, i10 = 0, i11 = 0, i12 = 0, i13 = 0, i14 = 0, i15 = 0, i16 = 0, i17 = 0, i18 = 0, i19 = 0, i20 = 0, i21 = 0, i22 = 0, i23 = 0, i24 = 0, i25 = 0;
 let unknown = 0, plaintext = 0, easy = 0, hard = 0, password_score = 0;
 
@@ -715,26 +736,7 @@ var j = $.ajax(url)
         $('#risk').html(riskScoreHtml);
 
         if (xposedData.toString().length > 0) {
-            by26 = jsonResponse.BreachMetrics.yearwise_details[0].y2026;
-            by25 = jsonResponse.BreachMetrics.yearwise_details[0].y2025;
-            by24 = jsonResponse.BreachMetrics.yearwise_details[0].y2024;
-            by23 = jsonResponse.BreachMetrics.yearwise_details[0].y2023;
-            by22 = jsonResponse.BreachMetrics.yearwise_details[0].y2022;
-            by21 = jsonResponse.BreachMetrics.yearwise_details[0].y2021;
-            by20 = jsonResponse.BreachMetrics.yearwise_details[0].y2020;
-            by19 = jsonResponse.BreachMetrics.yearwise_details[0].y2019;
-            by18 = jsonResponse.BreachMetrics.yearwise_details[0].y2018;
-            by17 = jsonResponse.BreachMetrics.yearwise_details[0].y2017;
-            by16 = jsonResponse.BreachMetrics.yearwise_details[0].y2016;
-            by15 = jsonResponse.BreachMetrics.yearwise_details[0].y2015;
-            by14 = jsonResponse.BreachMetrics.yearwise_details[0].y2014;
-            by13 = jsonResponse.BreachMetrics.yearwise_details[0].y2013;
-            by12 = jsonResponse.BreachMetrics.yearwise_details[0].y2012;
-            by11 = jsonResponse.BreachMetrics.yearwise_details[0].y2011;
-            by10 = jsonResponse.BreachMetrics.yearwise_details[0].y2010;
-            by09 = jsonResponse.BreachMetrics.yearwise_details[0].y2009;
-            by08 = jsonResponse.BreachMetrics.yearwise_details[0].y2008;
-            by07 = jsonResponse.BreachMetrics.yearwise_details[0].y2007;
+            breachYearSeries = buildBreachYearSeries((jsonResponse.BreachMetrics.yearwise_details || [])[0]);
             plaintext = jsonResponse.BreachMetrics.passwords_strength[0].PlainText;
             easy = jsonResponse.BreachMetrics.passwords_strength[0].EasyToCrack;
             hard = jsonResponse.BreachMetrics.passwords_strength[0].StrongHash;
@@ -1414,7 +1416,7 @@ function g1() {
     const textColor = getChartTextColor();
     const isDarkMode = isDarkModeActive();
 
-    const chartLabels = ['2007', '2008', '2009', '2010', '2011', '2012', '2013', '2014', '2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024', '2025', '2026'];
+    const chartLabels = breachYearSeries.labels;
 
     var config = {
         type: 'line',
@@ -1426,7 +1428,7 @@ function g1() {
                 backgroundColor: chartColors.red,
                 borderColor: chartColors.red,
                 cubicInterpolationMode: 'monotone',
-                data: [by07, by08, by09, by10, by11, by12, by13, by14, by15, by16, by17, by18, by19, by20, by21, by22, by23, by24, by25, by26],
+                data: breachYearSeries.counts,
             }]
         },
         options: {
@@ -1505,7 +1507,7 @@ function g1() {
 
     var ctx = document.getElementById('bc').getContext('2d');
     lineChartInstance = new Chart(ctx, config);
-    var yearCounts = [by07, by08, by09, by10, by11, by12, by13, by14, by15, by16, by17, by18, by19, by20, by21, by22, by23, by24, by25, by26];
+    var yearCounts = breachYearSeries.counts;
     var yearSummary = chartLabels
         .map(function (label, idx) { return { label: label, count: yearCounts[idx] }; })
         .filter(function (item) { return item.count > 0; })
